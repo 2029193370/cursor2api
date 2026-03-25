@@ -15,10 +15,13 @@ import { getProxyFetchOptions } from './proxy-agent.js';
 
 const CURSOR_CHAT_API = 'https://cursor.com/api/chat';
 
+// Cookie 轮询索引（多个 Cookie 时依次使用，均摊额度）
+let cookieRoundRobinIndex = 0;
+
 // Chrome 浏览器请求头模拟
 function getChromeHeaders(): Record<string, string> {
     const config = getConfig();
-    return {
+    const headers: Record<string, string> = {
         'Content-Type': 'application/json',
         'sec-ch-ua-platform': '"Windows"',
         'x-path': '/api/chat',
@@ -38,6 +41,16 @@ function getChromeHeaders(): Record<string, string> {
         'user-agent': config.fingerprint.userAgent,
         'x-is-human': '',  // Cursor 不再校验此字段
     };
+
+    // 携带 Cursor 账户 Cookie（若配置了多个则轮询）
+    const cookies = config.cursorCookies;
+    if (cookies && cookies.length > 0) {
+        const idx = cookieRoundRobinIndex % cookies.length;
+        cookieRoundRobinIndex = (cookieRoundRobinIndex + 1) % cookies.length;
+        headers['cookie'] = cookies[idx];
+    }
+
+    return headers;
 }
 
 // ==================== API 请求 ====================

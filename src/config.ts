@@ -57,6 +57,12 @@ function parseYamlConfig(defaults: AppConfig): { config: AppConfig; raw: Record<
                 ? yaml.auth_tokens.map(String)
                 : String(yaml.auth_tokens).split(',').map((s: string) => s.trim()).filter(Boolean);
         }
+        // ★ Cursor 账户 Cookie
+        if (yaml.cursor_cookies) {
+            result.cursorCookies = Array.isArray(yaml.cursor_cookies)
+                ? yaml.cursor_cookies.map(String).filter(Boolean)
+                : String(yaml.cursor_cookies).split(',').map((s: string) => s.trim()).filter(Boolean);
+        }
         // ★ 历史压缩配置
         if (yaml.compression !== undefined) {
             const c = yaml.compression;
@@ -126,6 +132,9 @@ function applyEnvOverrides(cfg: AppConfig): void {
     if (process.env.MAX_HISTORY_TOKENS !== undefined) cfg.maxHistoryTokens = parseInt(process.env.MAX_HISTORY_TOKENS);
     if (process.env.AUTH_TOKEN) {
         cfg.authTokens = process.env.AUTH_TOKEN.split(',').map(s => s.trim()).filter(Boolean);
+    }
+    if (process.env.CURSOR_COOKIE) {
+        cfg.cursorCookies = process.env.CURSOR_COOKIE.split(',').map(s => s.trim()).filter(Boolean);
     }
     // 压缩环境变量覆盖
     if (process.env.COMPRESSION_ENABLED !== undefined) {
@@ -231,6 +240,13 @@ function detectChanges(oldCfg: AppConfig, newCfg: AppConfig): string[] {
     const oldTokens = (oldCfg.authTokens || []).join(',');
     const newTokens = (newCfg.authTokens || []).join(',');
     if (oldTokens !== newTokens) changes.push(`auth_tokens: ${oldCfg.authTokens?.length || 0} → ${newCfg.authTokens?.length || 0} token(s)`);
+
+    // cursor_cookies
+    const oldCookies = (oldCfg.cursorCookies || []).length;
+    const newCookies = (newCfg.cursorCookies || []).length;
+    if (oldCookies !== newCookies || JSON.stringify(oldCfg.cursorCookies) !== JSON.stringify(newCfg.cursorCookies)) {
+        changes.push(`cursor_cookies: ${oldCookies} → ${newCookies} cookie(s)`);
+    }
 
     // thinking
     if (JSON.stringify(oldCfg.thinking) !== JSON.stringify(newCfg.thinking)) changes.push(`thinking: ${JSON.stringify(oldCfg.thinking)} → ${JSON.stringify(newCfg.thinking)}`);

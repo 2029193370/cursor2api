@@ -31,6 +31,10 @@ export function apiGetConfig(_req: Request, res: Response): void {
         sanitize_response: cfg.sanitizeEnabled,
         refusal_patterns: cfg.refusalPatterns ?? [],
         logging: cfg.logging ?? { file_enabled: false, dir: './logs', max_days: 7, persist_mode: 'summary', db_enabled: false, db_path: './logs/cursor2api.db' },
+        cursor_cookies: (cfg.cursorCookies ?? []).map(c => c.substring(0, 20) + '***'),
+        cursor_cookies_count: cfg.cursorCookies?.length ?? 0,
+        auth_tokens: (cfg.authTokens ?? []).map(t => t.substring(0, 8) + '***'),
+        auth_tokens_count: cfg.authTokens?.length ?? 0,
     });
 }
 
@@ -140,6 +144,30 @@ export function apiSaveConfig(req: Request, res: Response): void {
             if (oldVal !== newVal) {
                 changes.push(`logging: (changed)`);
                 raw.logging = body.logging;
+            }
+        }
+        if (body.cursor_cookies !== undefined) {
+            const arr = Array.isArray(body.cursor_cookies) ? body.cursor_cookies.filter(Boolean) : [];
+            const oldCount = Array.isArray(raw.cursor_cookies) ? (raw.cursor_cookies as string[]).length : 0;
+            if (JSON.stringify(raw.cursor_cookies) !== JSON.stringify(arr)) {
+                changes.push(`cursor_cookies: ${oldCount} → ${arr.length} cookie(s)`);
+                if (arr.length > 0) {
+                    raw.cursor_cookies = arr;
+                } else {
+                    delete raw.cursor_cookies;
+                }
+            }
+        }
+        if (body.auth_tokens !== undefined) {
+            const arr = Array.isArray(body.auth_tokens) ? body.auth_tokens.filter(Boolean) : [];
+            const oldCount = Array.isArray(raw.auth_tokens) ? (raw.auth_tokens as string[]).length : 0;
+            if (JSON.stringify(raw.auth_tokens) !== JSON.stringify(arr)) {
+                changes.push(`auth_tokens: ${oldCount} → ${arr.length} token(s)`);
+                if (arr.length > 0) {
+                    raw.auth_tokens = arr;
+                } else {
+                    delete raw.auth_tokens;
+                }
             }
         }
 

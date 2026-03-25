@@ -21,6 +21,17 @@ timeout: 120
 #   - "sk-your-secret-token-1"
 #   - "sk-your-secret-token-2"
 
+# ==================== Cursor 账户 Cookie（走自己账号的额度） ====================
+# 配置后请求 Cursor API 时会携带 Cookie，使用你自己账户的额度（而非匿名免费额度）
+# 获取方式：浏览器登录 cursor.com → F12 开发者工具 → Application → Cookies
+#   → 复制 WorkosCursorSessionToken 的值（或整条 Cookie 字符串）
+# 支持多个 Cookie（数组格式），会自动轮询均摊额度
+# ⚠️ Cookie 有过期时间，失效后需重新获取
+# 环境变量: CURSOR_COOKIE=cookie1,cookie2 (逗号分隔)
+# cursor_cookies:
+#   - "WorkosCursorSessionToken=eyJhbGciOiJSUzI1NiIs..."
+#   - "WorkosCursorSessionToken=另一个账号的cookie值..."
+
 # ==================== 代理设置 ====================
 # 全局代理（可选）
 # ⚠️ Node.js fetch 不读取 HTTP_PROXY / HTTPS_PROXY 环境变量，

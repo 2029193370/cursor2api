@@ -79,6 +79,11 @@ app.post('/api/logs/clear', logViewerAuth, apiClearLogs);
 app.get('/api/config', logViewerAuth, apiGetConfig);
 app.post('/api/config', logViewerAuth, apiSaveConfig);
 
+// ★ 配置管理页面（带鉴权）
+app.get('/settings', logViewerAuth, (_req, res) => {
+    res.sendFile('settings.html', { root: 'public' });
+});
+
 // ★ API 鉴权中间件：配置了 authTokens 则需要 Bearer token
 app.use((req, res, next) => {
     // 跳过无需鉴权的路径
@@ -143,6 +148,7 @@ app.get('/', (_req, res) => {
             health: 'GET /health',
             log_viewer: 'GET /logs',
             log_viewer_vue: 'GET /vuelogs',
+            settings: 'GET /settings',
         },
         usage: {
             claude_code: 'export ANTHROPIC_BASE_URL=http://localhost:' + config.port,
@@ -194,8 +200,9 @@ app.listen(config.port, () => {
     console.log(`  ├─ Auth:    ${auth}`);
     console.log(`  ├─ Tools:   ${toolsInfo}`);
     console.log(`  ├─ Logging: ${logPersist}`);
-    console.log(`  └─ Logs:    \x1b[35mhttp://localhost:${config.port}/logs\x1b[0m`);
-    console.log(`  └─ Logs Vue3: \x1b[35mhttp://localhost:${config.port}/vuelogs\x1b[0m`);
+    console.log(`  ├─ Cookie:  ${config.cursorCookies?.length ? `\x1b[32m${config.cursorCookies.length} cookie(s)\x1b[0m` : '\x1b[33m未配置（匿名模式）\x1b[0m'}`);
+    console.log(`  ├─ Logs:    \x1b[35mhttp://localhost:${config.port}/logs\x1b[0m`);
+    console.log(`  └─ Settings:\x1b[35mhttp://localhost:${config.port}/settings\x1b[0m`);
     console.log('');
 
     // ★ 启动 config.yaml 热重载监听
