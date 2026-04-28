@@ -454,9 +454,8 @@ async function loadConfig() {
     }
     renderCookies();
 
-    if (currentAuthTokens.length === 0 && cfg.auth_tokens_count > 0) {
-      currentAuthTokens = cfg.auth_tokens || [];
-    }
+    // ⚠️ auth_tokens 不从 cfg 返回值填充（返回的是脱敏值），用户需手动添加/修改
+    // currentAuthTokens 保持空，用户通过界面操作管理 token 列表
     renderAuthTokens();
 
     showToast('配置加载成功', 'info');

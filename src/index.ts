@@ -79,13 +79,55 @@ app.get('/api/vue/stats', logViewerAuth, apiGetVueStats);
 app.get('/api/payload/:requestId', logViewerAuth, apiGetPayload);
 app.get('/api/logs/stream', logViewerAuth, apiLogsStream);
 app.post('/api/logs/clear', logViewerAuth, apiClearLogs);
-app.get('/api/config', logViewerAuth, apiGetConfig);
-app.post('/api/config', logViewerAuth, apiSaveConfig);
+// app.get('/api/config', logViewerAuth, apiGetConfig); // 已移除，GET 由下方无需鉴权处理
+// app.post('/api/config', logViewerAuth, apiSaveConfig); // 已移除，下方重新定义
 
-// ★ 配置管理页面（带鉴权）
-app.get('/settings', logViewerAuth, (_req, res) => {
+// ★ 配置管理页面（无需鉴权，直接访问）
+app.get('/settings', (_req, res) => {
     res.sendFile('settings.html', { root: 'public' });
 });
+
+// ★ 配置 API - GET（无需鉴权，用于页面加载配置）
+app.get('/api/config', (_req, res) => {
+    const cfg = getConfig();
+    res.json({
+        cursor_model: cfg.cursorModel,
+        timeout: cfg.timeout,
+        max_auto_continue: cfg.maxAutoContinue,
+        max_history_messages: cfg.maxHistoryMessages,
+        max_history_tokens: cfg.maxHistoryTokens,
+        thinking: cfg.thinking !== undefined ? { enabled: cfg.thinking.enabled } : null,
+        compression: {
+            enabled: cfg.compression?.enabled ?? false,
+            level: cfg.compression?.level ?? 1,
+            keep_recent: cfg.compression?.keepRecent ?? 10,
+            early_msg_max_chars: cfg.compression?.earlyMsgMaxChars ?? 4000,
+        },
+        tools: {
+            schema_mode: cfg.tools?.schemaMode ?? 'compact',
+            description_max_length: cfg.tools?.descriptionMaxLength ?? 100,
+            passthrough: cfg.tools?.passthrough ?? false,
+            disabled: cfg.tools?.disabled ?? false,
+        },
+        sanitize_response: cfg.sanitizeEnabled ?? false,
+        refusal_patterns: cfg.refusalPatterns ?? [],
+        logging: {
+            file_enabled: cfg.logging?.file_enabled ?? false,
+            dir: cfg.logging?.dir ?? './logs',
+            max_days: cfg.logging?.max_days ?? 7,
+            persist_mode: cfg.logging?.persist_mode ?? 'summary',
+            db_enabled: cfg.logging?.db_enabled ?? false,
+            db_path: cfg.logging?.db_path ?? './logs/cursor2api.db',
+        },
+        cursor_cookies: (cfg.cursorCookies ?? []).map(c => c.substring(0, 20) + '***'),
+        cursor_cookies_count: cfg.cursorCookies?.length ?? 0,
+        auth_tokens: (cfg.authTokens ?? []).map(t => t.substring(0, 8) + '***'),
+        auth_tokens_count: cfg.authTokens?.length ?? 0,
+    });
+});
+
+// ★ 配置保存（需要鉴权）
+app.post('/api/config', logViewerAuth, apiSaveConfig);
 
 // ★ 配置管理登录页（未登录时跳转）
 app.get('/settings/login', (_req, res) => {
