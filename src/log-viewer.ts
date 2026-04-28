@@ -94,6 +94,11 @@ export function serveLogViewerLogin(_req: Request, res: Response): void {
     res.send(readPublicFile('login.html'));
 }
 
+export function serveSettingsLogin(_req: Request, res: Response): void {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(readPublicFile('settings-login.html'));
+}
+
 export function serveVueApp(_req: Request, res: Response): void {
     res.sendFile(join(publicDir, 'vue', 'index.html'));
 }

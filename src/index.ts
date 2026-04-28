@@ -11,7 +11,7 @@ import express from 'express';
 import { getConfig, initConfigWatcher, stopConfigWatcher } from './config.js';
 import { handleMessages, listModels, countTokens } from './handler.js';
 import { handleOpenAIChatCompletions, handleOpenAIResponses } from './openai-handler.js';
-import { serveLogViewer, apiGetLogs, apiGetRequests, apiGetStats, apiGetVueStats, apiGetPayload, apiLogsStream, serveLogViewerLogin, apiClearLogs, serveVueApp, apiGetRequestsMore } from './log-viewer.js';
+import { serveLogViewer, apiGetLogs, apiGetRequests, apiGetStats, apiGetVueStats, apiGetPayload, apiLogsStream, serveLogViewerLogin, serveSettingsLogin, apiClearLogs, serveVueApp, apiGetRequestsMore } from './log-viewer.js';
 import { apiGetConfig, apiSaveConfig } from './config-api.js';
 import { loadLogsFromFiles } from './logger.js';
 import { initDb } from './logger-db.js';
@@ -58,6 +58,9 @@ const logViewerAuth = (req: express.Request, res: express.Response, next: expres
         if (req.path === '/logs') {
             return serveLogViewerLogin(req, res);
         }
+        if (req.path === '/settings') {
+            return serveSettingsLogin(req, res);
+        }
         res.status(401).json({ error: { message: 'Unauthorized. Provide token via ?token=xxx or Authorization header.', type: 'auth_error' } });
         return;
     }
@@ -82,6 +85,11 @@ app.post('/api/config', logViewerAuth, apiSaveConfig);
 // ★ 配置管理页面（带鉴权）
 app.get('/settings', logViewerAuth, (_req, res) => {
     res.sendFile('settings.html', { root: 'public' });
+});
+
+// ★ 配置管理登录页（未登录时跳转）
+app.get('/settings/login', (_req, res) => {
+    res.sendFile('settings-login.html', { root: 'public' });
 });
 
 // ★ API 鉴权中间件：配置了 authTokens 则需要 Bearer token
