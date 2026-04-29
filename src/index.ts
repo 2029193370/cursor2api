@@ -126,8 +126,8 @@ app.get('/api/config', (_req, res) => {
     });
 });
 
-// ★ 配置保存（需要鉴权）
-app.post('/api/config', logViewerAuth, apiSaveConfig);
+// ★ 配置保存（无需鉴权，前端直接调用）
+app.post('/api/config', apiSaveConfig);
 
 // ★ 配置管理登录页（未登录时跳转）
 app.get('/settings/login', (_req, res) => {
