@@ -129,6 +129,9 @@ async function sendCursorRequestInner(
 
         if (!resp.ok) {
             const body = await resp.text();
+            if (resp.status === 403) {
+                throw new Error(`Cursor API Access denied (HTTP 403): 上游拒绝访问，请检查 cursor_cookies / CURSOR_COOKIE 是否过期、账号是否可访问 cursor.com/api/chat，或重新登录 Cursor 后更新 Cookie。上游响应: ${body}`);
+            }
             throw new Error(`Cursor API 错误: HTTP ${resp.status} - ${body}`);
         }
 

@@ -157,6 +157,8 @@ export function isIdentityProbe(body: AnthropicRequest): boolean {
 
     // 如果有工具定义(agent模式)，不拦截身份探针（让agent正常工作）
     if (body.tools && body.tools.length > 0) return false;
+    // 复合请求里可能同时问身份和要求写代码，不能用固定身份回复吞掉实际任务。
+    if (/(hello\s*world|helloword|帮我写|写(?:一个|段)?|代码|示例|例子|实现|生成|write|example)/i.test(text)) return false;
 
     return IDENTITY_PROBE_PATTERNS.some(p => p.test(text));
 }

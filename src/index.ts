@@ -8,6 +8,7 @@
 import 'dotenv/config';
 import { createRequire } from 'module';
 import express from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import { getConfig, initConfigWatcher, stopConfigWatcher } from './config.js';
 import { handleMessages, listModels, countTokens } from './handler.js';
 import { handleOpenAIChatCompletions, handleOpenAIResponses } from './openai-handler.js';
@@ -24,8 +25,54 @@ const { version: VERSION } = require('../package.json') as { version: string };
 const app = express();
 const config = getConfig();
 
-// 解析 JSON body（增大限制以支持 base64 图片，单张图片可达 10MB+）
-app.use(express.json({ limit: '50mb' }));
+// 解析 JSON body（保留原始字节，兼容 Windows PowerShell 非 UTF-8 请求体）
+const jsonRawParser = express.raw({ type: ['application/json', 'application/*+json'], limit: '50mb' });
+
+function parseCharset(contentType: string | undefined): string {
+    return contentType?.match(/charset=([^;]+)/i)?.[1]?.trim().replace(/^["']|["']$/g, '').toLowerCase() || 'utf-8';
+}
+
+function decodeBody(buffer: Buffer, charset: string): string {
+    const labels = Array.from(new Set([charset, 'utf-8', 'gb18030']));
+    let best = '';
+    let bestScore = Infinity;
+
+    for (const label of labels) {
+        try {
+            const text = new TextDecoder(label).decode(buffer);
+            JSON.parse(text);
+            const score = (text.match(/\uFFFD/g) || []).length;
+            if (score < bestScore) {
+                best = text;
+                bestScore = score;
+            }
+            if (score === 0) break;
+        } catch {
+            // 尝试下一个编码
+        }
+    }
+
+    if (best) return best;
+    return new TextDecoder(charset).decode(buffer);
+}
+
+app.use(jsonRawParser, (req: Request, res: Response, next: NextFunction) => {
+    if (!Buffer.isBuffer(req.body)) return next();
+
+    try {
+        const text = decodeBody(req.body, parseCharset(req.headers['content-type']));
+        req.body = text.trim() ? JSON.parse(text) : {};
+        next();
+    } catch (err) {
+        res.status(400).json({
+            type: 'error',
+            error: {
+                type: 'invalid_request_error',
+                message: err instanceof Error ? err.message : 'Invalid JSON body',
+            },
+        });
+    }
+});
 
 // CORS
 app.use((_req, res, next) => {
